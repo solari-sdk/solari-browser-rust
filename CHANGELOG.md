@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.6.8
+- **A retried `503` now waits for the response's `Retry-After` instead of the short fixed backoff (PARITY B17).** A jail kind with no capacity answers `503 NoCapacity` with `Retry-After: 10`; the client used to retry after its backoff (500 ms by default) and burn its attempts inside a second. The wait is the header's whole seconds, never less than the backoff and capped at 30 s so a bad value cannot park a caller; a missing, zero or unusable value keeps the backoff. Only the delta-seconds form is read: an HTTP-date (which the TypeScript, Python and Go SDKs also accept) falls back to the backoff here, to avoid a date-parsing dependency. The gateway sends seconds.
+
 ## 0.6.7
 - **`Profile::size_bytes`.** The gateway returns each profile's `sizeBytes` as a JSON number, but `Profile` did not declare it, so `profiles().list()` / `create()` left it in `extra` (retest D-25). It is now `size_bytes: Option<u64>`, `None` for a profile that has not been saved yet, as `Profile.sizeBytes` in TypeScript (and `SizeBytes` in Go). It is no longer in `extra`. Code that builds a `Profile` with a struct literal must add the field.
 - **The `ProxyOptions::session` doc said "alnum + dash, <=32 chars".** The gateway accepts any label of 1 to 128 characters and turns it into a stable id for the proxy vendor; the doc now says so.
